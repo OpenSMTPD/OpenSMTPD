@@ -172,8 +172,6 @@ getrrsetbyname_async_run(struct asr_query *as, struct asr_result *ar)
 
 /* The rest of this file is taken from the original implementation. */
 
-/* $OpenBSD: getrrsetbyname_async.c,v 1.16 2026/06/23 17:49:09 florian Exp $ */
-
 /*
  * Copyright (c) 2001 Jakob Schlyter. All rights reserved.
  *
