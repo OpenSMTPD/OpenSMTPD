@@ -294,7 +294,7 @@ unpack_dname(struct unpack *p, char *dst, size_t max)
 		p->err = "bad domain name";
 		return (-1);
 	}
-	if (e < 0 || e > MAXDNAME) {
+	if (e < 0 || e > MAXCDNAME) {
 		p->err = "domain name too long";
 		return (-1);
 	}
