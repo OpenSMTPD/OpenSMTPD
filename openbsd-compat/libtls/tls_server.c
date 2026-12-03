@@ -276,15 +276,10 @@ tls_configure_server_ssl(struct tls *ctx, SSL_CTX **ssl_ctx,
 	else if (ctx->config->dheparams == 1024)
 		SSL_CTX_set_dh_auto(*ssl_ctx, 2);
 
-	if (ctx->config->ecdhecurves != NULL) {
+	if (ctx->config->ecdhecurves != NULL)
 		SSL_CTX_set_ecdh_auto(*ssl_ctx, 1);
-		if (SSL_CTX_set1_groups(*ssl_ctx, ctx->config->ecdhecurves,
-		    ctx->config->ecdhecurves_len) != 1) {
-			tls_set_errorx(ctx, TLS_ERROR_UNKNOWN,
-			    "failed to set ecdhe curves");
-			goto err;
-		}
-	}
+	if (tls_configure_ssl_groups(ctx, *ssl_ctx) != 0)
+		goto err;
 
 	if (ctx->config->ciphers_server == 1)
 		SSL_CTX_set_options(*ssl_ctx, SSL_OP_CIPHER_SERVER_PREFERENCE);

@@ -342,14 +342,8 @@ tls_connect_common(struct tls *ctx, const char *servername)
 	if (tls_configure_ssl_verify(ctx, ctx->ssl_ctx, SSL_VERIFY_PEER) == -1)
 		goto err;
 
-	if (ctx->config->ecdhecurves != NULL) {
-		if (SSL_CTX_set1_groups(ctx->ssl_ctx, ctx->config->ecdhecurves,
-		    ctx->config->ecdhecurves_len) != 1) {
-			tls_set_errorx(ctx, TLS_ERROR_UNKNOWN,
-			    "failed to set ecdhe curves");
-			goto err;
-		}
-	}
+	if (tls_configure_ssl_groups(ctx, ctx->ssl_ctx) != 0)
+		goto err;
 
 	if (SSL_CTX_set_tlsext_status_cb(ctx->ssl_ctx, tls_ocsp_verify_cb) != 1) {
 		tls_set_errorx(ctx, TLS_ERROR_UNKNOWN,
