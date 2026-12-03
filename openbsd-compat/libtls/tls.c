@@ -530,6 +530,27 @@ tls_configure_ssl_keypair(struct tls *ctx, SSL_CTX *ssl_ctx,
 }
 
 int
+tls_configure_ssl_groups(struct tls *ctx, SSL_CTX *ssl_ctx)
+{
+	int rv;
+
+	if (ctx->config->ecdhecurves == NULL)
+		return (0);
+#ifdef TLS_OPENSSL_GROUPS_LIST
+	rv = SSL_CTX_set1_groups_list(ssl_ctx, ctx->config->ecdhecurves);
+#else
+	rv = SSL_CTX_set1_groups(ssl_ctx, ctx->config->ecdhecurves,
+	    ctx->config->ecdhecurves_len);
+#endif
+	if (rv != 1) {
+		tls_set_errorx(ctx, TLS_ERROR_UNKNOWN,
+		    "failed to set ecdhe curves");
+		return (-1);
+	}
+	return (0);
+}
+
+int
 tls_configure_ssl(struct tls *ctx, SSL_CTX *ssl_ctx)
 {
 	SSL_CTX_clear_mode(ssl_ctx, SSL_MODE_AUTO_RETRY);

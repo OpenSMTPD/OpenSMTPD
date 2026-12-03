@@ -29,7 +29,13 @@
 #define TLS_CIPHERS_LEGACY	"HIGH:MEDIUM:!aNULL"
 #define TLS_CIPHERS_ALL		"ALL:!aNULL:!eNULL"
 
-#define TLS_ECDHE_CURVES	"X25519MLKEM768,X25519,P-256,P-384"
+/* OpenSSL 3.3 added optional names to its TLS group list API. */
+#if !defined(LIBRESSL_VERSION_NUMBER) && OPENSSL_VERSION_NUMBER >= 0x30300000L
+#define TLS_OPENSSL_GROUPS_LIST	1
+#define TLS_ECDHE_CURVES		"?X25519MLKEM768:X25519:P-256:P-384"
+#else
+#define TLS_ECDHE_CURVES		"X25519MLKEM768:X25519:P-256:P-384"
+#endif
 
 union tls_addr {
 	struct in_addr ip4;
@@ -90,8 +96,12 @@ struct tls_config {
 	char *crl_mem;
 	size_t crl_len;
 	int dheparams;
+#ifdef TLS_OPENSSL_GROUPS_LIST
+	char *ecdhecurves;
+#else
 	int *ecdhecurves;
 	size_t ecdhecurves_len;
+#endif
 	struct tls_keypair *keypair;
 	int ocsp_require_stapling;
 	uint32_t protocols;
@@ -237,6 +247,7 @@ int tls_check_name(struct tls *ctx, X509 *cert, const char *servername,
 int tls_configure_server(struct tls *ctx);
 
 int tls_configure_ssl(struct tls *ctx, SSL_CTX *ssl_ctx);
+int tls_configure_ssl_groups(struct tls *ctx, SSL_CTX *ssl_ctx);
 int tls_configure_ssl_keypair(struct tls *ctx, SSL_CTX *ssl_ctx,
     struct tls_keypair *keypair, int required);
 int tls_configure_ssl_verify(struct tls *ctx, SSL_CTX *ssl_ctx, int verify);

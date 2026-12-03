@@ -26,6 +26,7 @@
 #include <string.h>
 #include <unistd.h>
 
+#include <openssl/err.h>
 #include <tls.h>
 
 #include "tls_internal.h"
@@ -552,9 +553,9 @@ tls_config_set_ecdhecurve(struct tls_config *config, const char *curve)
 {
 	if (curve == NULL ||
 	    strcasecmp(curve, "none") == 0 ||
-	    strcasecmp(curve, "auto") == 0) {
-		curve = TLS_ECDHE_CURVES;
-	} else if (strchr(curve, ',') != NULL || strchr(curve, ':') != NULL) {
+	    strcasecmp(curve, "auto") == 0)
+		return tls_config_set_ecdhecurves(config, NULL);
+	if (strchr(curve, ',') != NULL || strchr(curve, ':') != NULL) {
 		tls_config_set_errorx(config, TLS_ERROR_UNKNOWN,
 		    "invalid ecdhe curve '%s'", curve);
 		return (-1);
@@ -566,6 +567,63 @@ tls_config_set_ecdhecurve(struct tls_config *config, const char *curve)
 int
 tls_config_set_ecdhecurves(struct tls_config *config, const char *curves)
 {
+#ifdef TLS_OPENSSL_GROUPS_LIST
+	SSL_CTX *ssl_ctx = NULL;
+	char *groups, *group, *rest, *out;
+	size_t len;
+	int is_default, valid, rv = -1;
+
+	is_default = curves == NULL || strcasecmp(curves, "default") == 0;
+	if ((groups = strdup(is_default ? TLS_ECDHE_CURVES : curves)) == NULL)
+		goto nomem;
+	if (is_default)
+		goto done;
+
+	/* The libtls interface accepts comma- or colon-separated group names. */
+	rest = out = groups;
+	while ((group = strsep(&rest, ",:")) != NULL) {
+		group += strspn(group, " \t");
+		if (*group == '\0' || *group == '-' ||
+		    strpbrk(group, " \t\r\n?*/") != NULL ||
+		    strcasecmp(group, "default") == 0)
+			goto invalid;
+		if (out != groups)
+			*out++ = ':';
+		len = strlen(group);
+		memmove(out, group, len);
+		out += len;
+	}
+	*out = '\0';
+
+	if ((ssl_ctx = SSL_CTX_new(SSLv23_method())) == NULL)
+		goto nomem;
+	ERR_set_mark();
+	valid = SSL_CTX_set1_groups_list(ssl_ctx, groups);
+	ERR_pop_to_mark();
+	if (valid != 1)
+		goto invalid;
+
+ done:
+	free(config->ecdhecurves);
+	config->ecdhecurves = groups;
+	groups = NULL;
+	rv = 0;
+	goto err;
+
+ invalid:
+	tls_config_set_errorx(config, TLS_ERROR_UNKNOWN,
+	    "invalid ecdhe curves '%s'", curves);
+	goto err;
+
+ nomem:
+	tls_config_set_errorx(config, TLS_ERROR_OUT_OF_MEMORY,
+	    "out of memory");
+
+ err:
+	SSL_CTX_free(ssl_ctx);
+	free(groups);
+	return (rv);
+#else
 	int *curves_list = NULL, *curves_new;
 	size_t curves_num = 0;
 	char *cs = NULL;
@@ -636,6 +694,7 @@ tls_config_set_ecdhecurves(struct tls_config *config, const char *curves)
 	free(curves_list);
 
 	return (rv);
+#endif
 }
 
 int
