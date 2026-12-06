@@ -26,7 +26,10 @@ RUN pacman -Suy --noconfirm \
   libevent \
   openssl \
   pam \
-  zlib
+  zlib \
+  perl \
+  perl-io-socket-ssl \
+  perl-socket6
 
 
 # create users and directories
@@ -42,7 +45,11 @@ RUN mkdir -p /var/lib/opensmtpd/empty \
   && mkdir -p /var/spool/smtpd \
   && mkdir -p /var/mail \
   && mkdir -p /etc/mail \
-  && chmod 711 /var/spool/smtpd
+  && chmod 711 /var/spool/smtpd \
+  && useradd build \
+     --home-dir /var/lib/opensmtpd/empty \
+     --no-create-home \
+     --shell /bin/false
 
 
 # Copy contentes of the repo inside the container
@@ -59,4 +66,7 @@ RUN ./bootstrap \
   && make \
   && make install \
   && cp etc/aliases /etc/mail/aliases
+
+# run the regression tests against the installed smtpd
+RUN make regress REGRESS_STRICT=yes
 
