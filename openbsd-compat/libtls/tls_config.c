@@ -1,4 +1,4 @@
-/* $OpenBSD: tls_config.c,v 1.74 2026/09/19 16:48:08 tb Exp $ */
+/* $OpenBSD: tls_config.c,v 1.75 2026/09/19 16:56:13 tb Exp $ */
 /*
  * Copyright (c) 2014 Joel Sing <jsing@openbsd.org>
  *
@@ -33,6 +33,7 @@
 #include <openssl/objects.h>
 
 #include <tls.h>
+
 #include "tls_internal.h"
 
 const char *
