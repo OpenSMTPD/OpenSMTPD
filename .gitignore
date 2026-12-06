@@ -48,6 +48,13 @@ mk/smtp/smtp
 mk/smtpctl/smtpctl
 mk/smtpd/smtpd
 
+#regress
+mk/regress/aliases-test.txt
+mk/regress/bin/
+mk/regress/smtpd.conf
+mk/regress/vusers-db
+mk/regress/vusers-file.txt
+
 #Other VCS files
 CVS/
 smtpd/CVS
