@@ -1,4 +1,4 @@
-/*	$OpenBSD: util.c,v 1.161 2026/03/15 19:23:22 op Exp $	*/
+/*	$OpenBSD: util.c,v 1.164 2026/12/06 13:56:13 op Exp $	*/
 
 /*
  * Copyright (c) 2000,2001 Markus Friedl.  All rights reserved.
