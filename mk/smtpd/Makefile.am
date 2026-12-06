@@ -191,6 +191,12 @@ $(CONFIGFILES): $(CONFIGFILES_IN)
 # smtpd.conf
 # newaliases makemap
 install-exec-hook: $(CONFIGFILES) $(MANPAGES)
+	for p in $(sbin_PROGRAMS); do \
+		chmod 511 $(DESTDIR)$(sbindir)/$$p; \
+	done
+	for p in $(pkglibexec_PROGRAMS); do \
+		chmod 511 $(DESTDIR)$(pkglibexecdir)/$$p; \
+	done
 	$(MKDIR_P) $(DESTDIR)$(sysconfdir)
 	$(MKDIR_P) $(DESTDIR)$(bindir)
 	$(MKDIR_P) $(DESTDIR)$(mandir)/$(mansubdir)5
