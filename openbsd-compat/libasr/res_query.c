@@ -56,8 +56,10 @@ res_query(const char *name, int class, int type, u_char *ans, int anslen)
 		errno = ar.ar_errno;
 	h_errno = ar.ar_h_errno;
 
-	if (ar.ar_h_errno != NETDB_SUCCESS)
+	if (ar.ar_h_errno != NETDB_SUCCESS) {
+		free(ar.ar_data);
 		return (-1);
+	}
 
 	len = anslen;
 	if (ar.ar_datalen < len)
