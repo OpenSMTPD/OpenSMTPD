@@ -240,3 +240,23 @@ Then:
 or in debug and verbose mode
 
     smtpd -dv
+
+## Run the regression tests
+
+The regression suite from OpenBSD lives in `regress/usr.sbin/smtpd`.  It
+drives the *installed* smtpd, so run it after `make install` and the user
+setup above:
+
+    sudo make regress
+
+It needs the perl modules Socket6, IO::Socket::IP and IO::Socket::SSL, and a
+`build` user that the test messages are delivered to (OpenBSD has one in
+base):
+
+    useradd -d /var/empty -s /sbin/nologin build
+
+Stop any other running smtpd first.  The Berkeley DB table test is skipped
+unless OpenSMTPD was configured with `--with-table-db`.
+
+If a requirement is missing the suite prints `SKIPPED` and succeeds; set
+`REGRESS_STRICT=yes` to make that an error instead, as the CI does.
