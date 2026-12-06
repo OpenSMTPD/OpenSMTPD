@@ -565,7 +565,7 @@ main(int argc, char *argv[])
 
 	TAILQ_INIT(&offline_q);
 
-	while ((c = getopt(argc, argv, "B:dD:hnP:f:FT:vx:")) != -1) {
+	while ((c = getopt(argc, argv, "B:dD:hnP:f:FT:vVx:")) != -1) {
 		switch (c) {
 		case 'B':
 			if (strstr(optarg, "queue=") == optarg)
@@ -660,6 +660,8 @@ main(int argc, char *argv[])
 		case 'v':
 			tracing |=  TRACE_DEBUG;
 			break;
+		case 'V':
+			exit(0);
 		case 'x':
 			rexec = optarg;
 			break;
@@ -878,7 +880,7 @@ static struct mproc *
 start_child(int save_argc, char **save_argv, char *rexec)
 {
 	struct mproc *p;
-	char *argv[SMTPD_MAXARG];
+	char *argv[SMTPD_MAXARG], *a0;
 	int sp[2], argc = 0;
 	pid_t pid;
 
@@ -922,9 +924,10 @@ start_child(int save_argc, char **save_argv, char *rexec)
 	argv[argc++] = "-x";
 	argv[argc++] = rexec;
 	argv[argc++] = NULL;
+	asprintf(&a0, PATH_LIBEXEC "/smtpd-%s", rexec);
 
-	execvp(argv[0], argv);
-	fatal("%s: execvp", rexec);
+	execvp(a0, argv);
+	fatal("%s: execvp", a0);
 }
 
 static void
