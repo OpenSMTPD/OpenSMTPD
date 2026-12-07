@@ -122,7 +122,7 @@ AM_CPPFLAGS=		-DIO_TLS \
 			-I$(top_srcdir)/openbsd-compat/libtls \
 			-I$(srcdir) $(PATHS) @DEFS@
 
-LDADD=			$(LIBOBJS) $(DB_LIB)
+LDADD=			$(top_builddir)/openbsd-compat/libopenbsd-compat.a $(DB_LIB)
 
 MANPAGES=		aliases.5.out forward.5.out smtpd.8.out	\
 			smtpd.conf.5.out smtpd-filters.7.out \

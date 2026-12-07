@@ -32,7 +32,7 @@ AM_CPPFLAGS=		-DIO_TLS \
 			-I$(top_srcdir)/openbsd-compat/libtls \
 			-I$(srcdir) @CPPFLAGS@ $(PATHS) @DEFS@
 
-LDADD=			$(LIBOBJS)
+LDADD=			$(top_builddir)/openbsd-compat/libopenbsd-compat.a
 
 MANPAGES=		smtp.1.out
 MANPAGES_IN=		$(top_srcdir)/usr.sbin/smtpd/smtp.1
