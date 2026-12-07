@@ -1,4 +1,4 @@
-SUBDIRS =		mk contrib openbsd-compat
+SUBDIRS =		openbsd-compat mk contrib
 
 EXTRA_DIST =		CHANGES.md \
 			LICENSE \

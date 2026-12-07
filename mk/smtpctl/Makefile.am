@@ -56,7 +56,7 @@ smtpctl_CPPFLAGS=	-DNO_IO -DCONFIG_MINIMUM \
 			-I$(top_srcdir)/openbsd-compat \
 			-I$(srcdir) @CPPFLAGS@ $(PATHS) @DEFS@
 
-LDADD=			$(LIBOBJS)
+LDADD=			$(top_builddir)/openbsd-compat/libopenbsd-compat.a
 if HAVE_DB_API
 LDADD+= $(DB_LIB)
 endif
