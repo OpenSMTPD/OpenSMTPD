@@ -763,7 +763,7 @@ asr_ctx_from_string(struct asr_ctx *ac, const char *str)
 }
 
 /*
- * Setup the "ac" async context from the file at location "path".
+ * Setup the "ac" async context from the given file descriptor.
  * Takes control of fd, so must close() if it encounters error
  */
 static int
@@ -781,7 +781,7 @@ asr_ctx_from_fd(struct asr_ctx *ac, int fd)
 
 	r = fread(buf, 1, sizeof buf - 1, cf);
 	if (feof(cf) == 0) {
-		DPRINT("asr: config file too long: \"%s\"\n", path);
+		DPRINT("asr: config file too long\n");
 		r = -1;
 	}
 	fclose(cf);
