@@ -47,6 +47,12 @@ mk/mail/mail.mda/mail.mda
 mk/smtp/smtp
 mk/smtpctl/smtpctl
 mk/smtpd/smtpd
+mk/smtpd/smtpd-ca
+mk/smtpd/smtpd-control
+mk/smtpd/smtpd-dispatcher
+mk/smtpd/smtpd-lka
+mk/smtpd/smtpd-queue
+mk/smtpd/smtpd-scheduler
 
 #regress
 mk/regress/aliases-test.txt

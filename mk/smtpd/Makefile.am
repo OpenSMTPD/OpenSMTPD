@@ -14,6 +14,11 @@ include $(top_srcdir)/mk/pathnames
 
 sbin_PROGRAMS=		smtpd
 
+# Like on OpenBSD, each privsep process is a copy of smtpd, installed
+# separately and exec'd by start_child().
+pkglibexec_PROGRAMS=	smtpd-ca smtpd-control smtpd-dispatcher
+pkglibexec_PROGRAMS+=	smtpd-lka smtpd-queue smtpd-scheduler
+
 smtpd_SOURCES=		$(top_srcdir)/usr.sbin/smtpd/aliases.c
 smtpd_SOURCES+=		$(top_srcdir)/usr.sbin/smtpd/bounce.c
 smtpd_SOURCES+=		$(top_srcdir)/usr.sbin/smtpd/ca.c
@@ -116,6 +121,13 @@ smtpd_SOURCES+=		$(top_srcdir)/openbsd-compat/libtls/tls_verify.c
 smtpd_SOURCES+=		$(top_srcdir)/openbsd-compat/libtls/by_mem.c
 smtpd_SOURCES+=		$(top_srcdir)/openbsd-compat/libtls/openssl.c
 
+smtpd_ca_SOURCES=		$(smtpd_SOURCES)
+smtpd_control_SOURCES=		$(smtpd_SOURCES)
+smtpd_dispatcher_SOURCES=	$(smtpd_SOURCES)
+smtpd_lka_SOURCES=		$(smtpd_SOURCES)
+smtpd_queue_SOURCES=		$(smtpd_SOURCES)
+smtpd_scheduler_SOURCES=	$(smtpd_SOURCES)
+
 AM_CPPFLAGS=		-DIO_TLS \
 			-I$(top_srcdir)/usr.sbin/smtpd \
 			-I$(top_srcdir)/openbsd-compat \
@@ -179,6 +191,12 @@ $(CONFIGFILES): $(CONFIGFILES_IN)
 # smtpd.conf
 # newaliases makemap
 install-exec-hook: $(CONFIGFILES) $(MANPAGES)
+	for p in $(sbin_PROGRAMS); do \
+		chmod 511 $(DESTDIR)$(sbindir)/$$p; \
+	done
+	for p in $(pkglibexec_PROGRAMS); do \
+		chmod 511 $(DESTDIR)$(pkglibexecdir)/$$p; \
+	done
 	$(MKDIR_P) $(DESTDIR)$(sysconfdir)
 	$(MKDIR_P) $(DESTDIR)$(bindir)
 	$(MKDIR_P) $(DESTDIR)$(mandir)/$(mansubdir)5
