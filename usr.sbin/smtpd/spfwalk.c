@@ -173,7 +173,7 @@ dispatch_txt(struct dns_rr *rr, struct target *tgt)
 {
 	char buf[4096];
 	char *argv[512];
-	char buf2[512];
+	char buf2[MAXDNAME];
 	size_t len;
 	struct target ltgt;
 	struct in6_addr ina;
@@ -283,7 +283,7 @@ dispatch_txt(struct dns_rr *rr, struct target *tgt)
 void
 dispatch_mx(struct dns_rr *rr, struct target *tgt)
 {
-	char buf[512];
+	char buf[MAXDNAME];
 	size_t len;
 	struct target ltgt;
 

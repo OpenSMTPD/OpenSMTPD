@@ -244,7 +244,7 @@ dns_dispatch_mx(struct asr_result *ar, void *arg)
 	struct dns_header	 h;
 	struct dns_query	 q;
 	struct dns_rr		 rr;
-	char			 buf[512];
+	char			 buf[MAXDNAME];
 	size_t			 found, len;
 	int			 nullmx = 0;
 
@@ -312,7 +312,7 @@ dns_dispatch_mx_preference(struct asr_result *ar, void *arg)
 	struct dns_header	 h;
 	struct dns_query	 q;
 	struct dns_rr		 rr;
-	char			 buf[512];
+	char			 buf[MAXDNAME];
 	size_t			 len;
 	int			 error;
 
