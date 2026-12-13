@@ -245,7 +245,7 @@ dns_dispatch_mx(struct asr_result *ar, void *arg)
 	struct dns_query	 q;
 	struct dns_rr		 rr;
 	char			 buf[512];
-	size_t			 found;
+	size_t			 found, len;
 	int			 nullmx = 0;
 
 	if (ar->ar_h_errno && ar->ar_h_errno != NO_DATA &&
@@ -276,7 +276,8 @@ dns_dispatch_mx(struct asr_result *ar, void *arg)
 			continue;
 
 		print_dname(rr.rr.mx.exchange, buf, sizeof(buf));
-		buf[strlen(buf) - 1] = '\0';
+		if ((len = strlen(buf)) > 0)
+			buf[len - 1] = '\0';
 
 		if ((rr.rr.mx.preference == 0 && !strcmp(buf, "")) ||
 		    !strcmp(buf, "localhost")) {
@@ -312,6 +313,7 @@ dns_dispatch_mx_preference(struct asr_result *ar, void *arg)
 	struct dns_query	 q;
 	struct dns_rr		 rr;
 	char			 buf[512];
+	size_t			 len;
 	int			 error;
 
 	if (ar->ar_h_errno) {
@@ -334,7 +336,8 @@ dns_dispatch_mx_preference(struct asr_result *ar, void *arg)
 			if (rr.rr_type != T_MX)
 				continue;
 			print_dname(rr.rr.mx.exchange, buf, sizeof(buf));
-			buf[strlen(buf) - 1] = '\0';
+			if ((len = strlen(buf)) > 0)
+				buf[len - 1] = '\0';
 			if (!strcasecmp(s->name, buf)) {
 				error = DNS_OK;
 				break;
