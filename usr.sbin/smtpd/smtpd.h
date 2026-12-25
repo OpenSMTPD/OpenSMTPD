@@ -1,4 +1,4 @@
-/*	$OpenBSD: smtpd.h,v 1.700 2026/12/06 13:56:13 op Exp $	*/
+/*	$OpenBSD: smtpd.h,v 1.701 2026/12/25 15:16:22 op Exp $	*/
 
 /*
  * Copyright (c) 2008 Gilles Chehade <gilles@poolp.org>
@@ -1627,6 +1627,10 @@ void smtp_session_imsg(struct mproc *, struct imsg *);
 
 
 /* smtpd.c */
+void smtpd_main(int, char **, enum smtp_proc_type);
+void load_pki_tree(void);
+void load_pki_keys(void);
+int imsg_wait(struct imsgbuf *, struct imsg *, int);
 void imsg_dispatch(struct mproc *, struct imsg *);
 const char *proc_name(enum smtp_proc_type);
 const char *proc_title(enum smtp_proc_type);
