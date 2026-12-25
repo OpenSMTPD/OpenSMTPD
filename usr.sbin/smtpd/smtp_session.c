@@ -48,7 +48,13 @@
 #include "log.h"
 #include "rfc5322.h"
 
+/*
+ * Purposefully less than IOBUF_MAX because we
+ * need to append some framing before sending
+ * a line to the filters.
+ */
 #define	SMTP_LINE_MAX			32768
+
 #define	DATA_HIWAT			65535
 #define	APPEND_DOMAIN_BUFFER_SIZE	SMTP_LINE_MAX
 
