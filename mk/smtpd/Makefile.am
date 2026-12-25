@@ -22,6 +22,7 @@ pkglibexec_PROGRAMS+=	smtpd-lka smtpd-queue smtpd-scheduler
 smtpd_SOURCES=		$(top_srcdir)/usr.sbin/smtpd/aliases.c
 smtpd_SOURCES+=		$(top_srcdir)/usr.sbin/smtpd/bounce.c
 smtpd_SOURCES+=		$(top_srcdir)/usr.sbin/smtpd/ca.c
+smtpd_SOURCES+=		$(top_srcdir)/usr.sbin/smtpd/ca_engine.c
 smtpd_SOURCES+=		$(top_srcdir)/usr.sbin/smtpd/compress_backend.c
 smtpd_SOURCES+=		$(top_srcdir)/usr.sbin/smtpd/config.c
 smtpd_SOURCES+=		$(top_srcdir)/usr.sbin/smtpd/control.c
