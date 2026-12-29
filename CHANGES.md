@@ -1,3 +1,59 @@
+# Release 8.0.0p0 (2026-12-31)
+
+This includes also the OpenBSD 8.0 errata `015`, `040` and `045` (all
+the ones released as of today.)
+
+ - On listeners with auth-optional, the username given to a failed AUTH
+   was kept in the session and ended up in the envelope.  It is now
+   cleared on failure, and the session username is only used once the
+   session is authenticated.  Spotted by Özgün Kültekin (wakefield),
+   John JEAN (Wargan), and Dickson Wu (SEAL & CertiK).
+ - Reject bare CR characters in SMTP commands, and validate the ENVID and
+   ORCPT parameters before relaying them.
+ - Lowered the maximum line length to 32k: a longer line forwarded to the
+   filters, together with its framing, could exceed the I/O buffer and
+   make the lka process loop forever.  Reported by John JEAN (Wargan).
+ - Fixed an off-by-one in unpack_dname() that could write one byte past
+   the destination buffer, both in smtpd and in the bundled libasr.
+ - Don't write before the buffer when stripping the trailing dot of an
+   empty MX host name.  (errata 015 and 040 for OpenBSD 8.0)
+ - Synced the DNS parsing code with libasr: special characters and NUL
+   bytes in DNS names are now encoded as \DDD instead of truncating the
+   name, labels longer than 63 bytes are rejected, and DNS answers too
+   short to contain an header are no longer parsed.
+ - mask-src now also suppresses the "with" clause, the TLS parameters
+   and the authentication details from the Received header.
+ - Rules matching on "tls" now work, thanks to a new TLS flag in the
+   envelopes.
+ - Check for ctime(3) failures in mail.local.
+ - Documentation improvements.
+
+## bundled libasr
+
+ - Fixed a buffer overflow in unpack_dname() (OpenBSD 8.0 errata 015).
+ - Check the return values of the DNS header, query and RR unpacking
+   functions, and handle empty CNAMEs and zero-length answers.
+ - DNS names can contain NUL octets; encode special characters in labels
+   as \DDD.
+ - getaddrinfo(3) always sets `ai_canonname` when `AI_CANONNAME` is
+   requested, no longer limits numeric host conversion by the families
+   listed in resolv.conf, and checks hnok_lenient() earlier.
+ - gethostbyname(3) skips aliases that are not valid hostnames, and
+   getnetby*(3) no longer dereferences the address as a pointer.
+ - Check for IPv6 scope truncation in getnameinfo(3).
+ - asr's sockets are now close-on-exec.
+ - Fixed a leak in res_query() and a recursive cleanup in
+   getrrsetbyname().
+
+## bundled libtls
+
+ - Fixed an OCSP responder authorization bypass.
+ - Keep a copy of the certificates sent by the peer, and provide both the
+   peer's unverified bundle and the verified chain.
+   `tls_peer_cert_chain_pem()` is deprecated.
+ - Don't assume that ASN1_STRINGs are NUL-terminated strings when
+   verifying certificates.
+
 # Release 7.9.0p0 (2026-09-13)
 
 This includes also the OpenBSD 7.9 errata `002` and `015` (all the
