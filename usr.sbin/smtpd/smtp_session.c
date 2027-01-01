@@ -2458,6 +2458,14 @@ smtp_tx_mail_from(struct smtp_tx *tx, const char *line)
 				tx->evp.dsn_ret = DSN_RETHDRS;
 			else if (strcasecmp(opt, "FULL") == 0)
 				tx->evp.dsn_ret = DSN_RETFULL;
+			else {
+				smtp_reply(tx->session,
+				    "501 %s %s: RET syntax error",
+				    esc_code(ESC_STATUS_PERMFAIL, ESC_INVALID_COMMAND_ARGUMENTS),
+				    esc_description(ESC_INVALID_COMMAND_ARGUMENTS));
+				smtp_tx_free(tx);
+				return;
+			}
 		} else if (ADVERTISE_EXT_DSN(tx->session) && strncasecmp(opt, "ENVID=", 6) == 0) {
 			opt += 6;
 			if (!valid_xtext(opt)) {
