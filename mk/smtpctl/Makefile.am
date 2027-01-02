@@ -56,7 +56,7 @@ smtpctl_CPPFLAGS=	-DNO_IO -DCONFIG_MINIMUM \
 			-I$(top_srcdir)/openbsd-compat \
 			-I$(srcdir) @CPPFLAGS@ $(PATHS) @DEFS@
 
-LDADD=			$(LIBOBJS)
+LDADD=			$(top_builddir)/openbsd-compat/libopenbsd-compat.a
 if HAVE_DB_API
 LDADD+= $(DB_LIB)
 endif
@@ -83,7 +83,7 @@ $(MANPAGES): $(MANPAGES_IN)
 install-exec-hook: $(CONFIGFILES) $(MANPAGES)
 	$(MKDIR_P) $(DESTDIR)$(mandir)/$(mansubdir)8
 	chgrp $(SMTPD_QUEUE_USER) $(DESTDIR)$(sbindir)/smtpctl || true
-	chmod 2555 $(DESTDIR)$(sbindir)/smtpctl || true
+	chmod 2511 $(DESTDIR)$(sbindir)/smtpctl || true
 	$(INSTALL) -m 644 smtpctl.8.out		$(DESTDIR)$(mandir)/$(mansubdir)8/smtpctl.8
 	$(INSTALL) -m 644 sendmail.8.out	$(DESTDIR)$(mandir)/$(mansubdir)8/sendmail.8
 	$(INSTALL) -m 644 makemap.8.out		$(DESTDIR)$(mandir)/$(mansubdir)8/makemap.8

@@ -18,3 +18,11 @@ EXTRA_DIST =	NOTES				\
 		sys/queue.h			\
 		sys/tree.h			\
 		waitpid.h
+
+noinst_LIBRARIES =	libopenbsd-compat.a
+
+libopenbsd_compat_a_SOURCES =
+libopenbsd_compat_a_LIBADD =	$(LIBOBJS)
+
+AM_CPPFLAGS =		-I$(top_srcdir)/openbsd-compat \
+			-I$(top_srcdir)/usr.sbin/smtpd

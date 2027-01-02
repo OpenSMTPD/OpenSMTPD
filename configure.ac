@@ -1478,6 +1478,7 @@ AC_CONFIG_FILES([
 	mk/smtpd/Makefile
 	mk/smtpctl/Makefile
 	mk/smtp/Makefile
+	mk/regress/Makefile
 	contrib/Makefile
 	contrib/libexec/Makefile
 	contrib/libexec/mail.local/Makefile

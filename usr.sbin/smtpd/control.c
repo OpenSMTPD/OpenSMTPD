@@ -1,4 +1,4 @@
-/*	$OpenBSD: control.c,v 1.134 2026/10/15 14:15:08 deraadt Exp $	*/
+/*	$OpenBSD: control.c,v 1.136 2026/12/25 15:16:22 op Exp $	*/
 
 /*
  * Copyright (c) 2012 Gilles Chehade <gilles@poolp.org>
@@ -68,6 +68,7 @@ static void control_broadcast_verbose(int, int);
 
 static struct stat_backend *stat_backend = NULL;
 extern const char *backend_stat;
+extern int control_socket;
 
 static uint64_t			connid = 0;
 static struct tree		ctl_conns;
@@ -203,6 +204,21 @@ control_create_socket(void)
 	control_state.fd = fd;
 
 	return fd;
+}
+
+int
+main(int argc, char *argv[])
+{
+	smtpd_main(argc, argv, PROC_CONTROL);
+
+	/* the control socket ensures that only one smtpd instance is running */
+	control_socket = control_create_socket();
+
+	env->sc_stat = stat_backend_lookup(backend_stat);
+	if (env->sc_stat == NULL)
+		fatalx("could not find stat backend \"%s\"", backend_stat);
+
+	return control();
 }
 
 int
@@ -363,6 +379,7 @@ control_close(struct ctl_conn *c)
 	}
 	tree_xpop(&ctl_conns, c->id);
 	mproc_clear(&c->mproc);
+	free(c->mproc.name);
 	free(c);
 
 	stat_backend->decrement("control.session", 1);

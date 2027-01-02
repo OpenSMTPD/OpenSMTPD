@@ -1,4 +1,4 @@
-/*	$OpenBSD: smtp.c,v 1.174 2023/05/16 17:48:52 op Exp $	*/
+/*	$OpenBSD: smtp.c,v 1.176 2026/12/13 22:02:16 op Exp $	*/
 
 /*
  * Copyright (c) 2008 Gilles Chehade <gilles@poolp.org>
@@ -417,7 +417,10 @@ smtp_accepted(struct listener *listener, int sock, const struct sockaddr_storage
 	ret = smtp_session(listener, sock, ss, NULL, io);
 	if (ret == -1) {
 		log_warn("warn: Failed to create SMTP session");
-		close(sock);
+		if (io)
+			io_free(io);
+		else
+			close(sock);
 		return;
 	}
 	io_set_nonblocking(sock);
@@ -435,6 +438,5 @@ smtp_accepted(struct listener *listener, int sock, const struct sockaddr_storage
 static void
 smtp_dropped(struct listener *listener, int sock, const struct sockaddr_storage *ss)
 {
-	close(sock);
-	sessions--;
+	/* nothing to do really */
 }

@@ -1,4 +1,4 @@
-/*	$OpenBSD: lka.c,v 1.254 2026/11/06 12:09:26 op Exp $	*/
+/*	$OpenBSD: lka.c,v 1.256 2026/12/25 15:16:22 op Exp $	*/
 
 /*
  * Copyright (c) 2008 Pierre-Yves Ritschard <pyr@openbsd.org>
@@ -104,7 +104,6 @@ lka_imsg(struct mproc *p, struct imsg *imsg)
 
 	case IMSG_GETADDRINFO:
 	case IMSG_GETNAMEINFO:
-	case IMSG_RES_QUERY:
 		resolver_dispatch_request(p, imsg);
 		return;
 
@@ -660,6 +659,14 @@ lka_shutdown(void)
 {
 	log_debug("debug: lookup agent exiting");
 	_exit(0);
+}
+
+int
+main(int argc, char *argv[])
+{
+	smtpd_main(argc, argv, PROC_LKA);
+
+	return lka();
 }
 
 int

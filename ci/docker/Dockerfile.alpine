@@ -21,7 +21,10 @@ RUN apk add --no-cache \
     musl-dev \
     openssl \
     openssl-dev \
-    zlib-dev
+    zlib-dev \
+    perl \
+    perl-io-socket-ssl \
+    perl-socket6
 
 # create users and directories
 # note: alpine uses busybox and useradd is not available there
@@ -32,7 +35,9 @@ RUN mkdir -p /var/lib/opensmtpd/empty \
   && mkdir -p /var/spool/smtpd \
   && mkdir -p /var/mail \
   && mkdir -p /etc/mail \
-  && chmod 711 /var/spool/smtpd
+  && chmod 711 /var/spool/smtpd \
+  && mkdir -p /var/empty \
+  && adduser build -h /var/empty -D -H -s /bin/false
 
 # Copy contentes of the repo inside the container
 # https://docs.docker.com/engine/reference/builder/#copy
@@ -47,3 +52,6 @@ RUN ./bootstrap \
   && make \
   && make install \
   && cp etc/aliases /etc/mail/aliases
+
+# run the regression tests against the installed smtpd
+RUN make regress REGRESS_STRICT=yes

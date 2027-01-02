@@ -1,4 +1,4 @@
-/*	$OpenBSD: smtp_session.c,v 1.453 2026/11/08 14:55:53 op Exp $	*/
+/*	$OpenBSD: smtp_session.c,v 1.461 2026/12/29 16:46:50 op Exp $	*/
 
 /*
  * Copyright (c) 2008 Gilles Chehade <gilles@poolp.org>
@@ -48,7 +48,13 @@
 #include "log.h"
 #include "rfc5322.h"
 
-#define	SMTP_LINE_MAX			65535
+/*
+ * Purposefully less than IOBUF_MAX because we
+ * need to append some framing before sending
+ * a line to the filters.
+ */
+#define	SMTP_LINE_MAX			32768
+
 #define	DATA_HIWAT			65535
 #define	APPEND_DOMAIN_BUFFER_SIZE	SMTP_LINE_MAX
 
@@ -179,6 +185,7 @@ struct smtp_session {
 
 
 static int smtp_mailaddr(struct mailaddr *, char *, int, char **, const char *);
+static int smtp_valid_addrtype(const char *, const char *);
 static void smtp_session_init(void);
 static void smtp_lookup_servername(struct smtp_session *);
 static void smtp_getnameinfo_cb(void *, int, const char *, const char *);
@@ -609,8 +616,10 @@ smtp_session(struct listener *listener, int sock,
 
 	if (io != NULL)
 		s->io = io;
-	else
-		s->io = io_new();
+	else if ((s->io = io_new()) == NULL) {
+		free(s);
+		return (-1);
+	}
 
 	io_set_callback(s->io, smtp_io, s);
 	io_set_fd(s->io, sock);
@@ -975,6 +984,7 @@ smtp_session_imsg(struct mproc *p, struct imsg *imsg)
 			    "result=permfail",
 			    s->id, user);
 			smtp_report_link_auth(s, user, "fail");
+			memset(s->username, 0, sizeof(s->username));
 			smtp_auth_failure_pause(s);
 			return;
 		}
@@ -984,6 +994,7 @@ smtp_session_imsg(struct mproc *p, struct imsg *imsg)
 			    "result=tempfail",
 			    s->id, user);
 			smtp_report_link_auth(s, user, "error");
+			memset(s->username, 0, sizeof(s->username));
 			smtp_reply(s, "421 %s Temporary failure",
 			    esc_code(ESC_STATUS_TEMPFAIL, ESC_OTHER_MAIL_SYSTEM_STATUS));
 		}
@@ -1177,6 +1188,17 @@ smtp_io(struct io *io, int evt, void *arg)
 			io_set_write(io);
 			if (s->tx->filter == NULL)
 				smtp_tx_eom(s->tx);
+			return;
+		}
+
+		/* CR is only allowed as part of the CRLF line terminator. */
+		if (memchr(line, '\r', len) != NULL) {
+			s->flags |= SF_BADINPUT;
+			smtp_reply(s, "500 %s %s: Bare CR not allowed",
+			    esc_code(ESC_STATUS_PERMFAIL, ESC_SYNTAX_ERROR),
+			    esc_description(ESC_SYNTAX_ERROR));
+			smtp_enter_state(s, STATE_QUIT);
+			io_set_write(io);
 			return;
 		}
 
@@ -1960,15 +1982,16 @@ smtp_rfc4954_auth_plain(struct smtp_session *s, char *arg)
 		user++; /* skip NUL */
 		if (user[strcspn(user, "\r\n")] != '\0')
 			goto abort;
-		if (strlcpy(s->username, user, sizeof(s->username))
-		    >= sizeof(s->username))
-			goto abort;
 
 		pass = memchr(user, '\0', len - (user - buf));
 		if (pass == NULL || pass >= buf + len - 1)
 			goto abort;
 		pass++; /* skip NUL */
 		if (pass[strcspn(pass, "\r\n")] != '\0')
+			goto abort;
+
+		if (strlcpy(s->username, user, sizeof(s->username))
+		    >= sizeof(s->username))
 			goto abort;
 
 		m_create(p_lka,  IMSG_SMTP_AUTHENTICATE, 0, 0, -1);
@@ -1985,6 +2008,7 @@ smtp_rfc4954_auth_plain(struct smtp_session *s, char *arg)
 	}
 
 abort:
+	memset(s->username, 0, sizeof(s->username));
 	smtp_reply(s, "501 %s %s: Syntax error",
 	    esc_code(ESC_STATUS_PERMFAIL, ESC_SYNTAX_ERROR),
 	    esc_description(ESC_SYNTAX_ERROR));
@@ -2008,11 +2032,17 @@ smtp_rfc4954_auth_login(struct smtp_session *s, char *arg)
 
 	case STATE_AUTH_USERNAME:
 		memset(s->username, 0, sizeof(s->username));
-		if (base64_decode(arg, (unsigned char *)s->username,
-				  sizeof(s->username) - 1) == -1)
+		memset(buf, 0, sizeof(buf));
+		if (base64_decode(arg, (unsigned char *)buf,
+		    sizeof(buf) - 1) == -1)
 			goto abort;
 
-		if (s->username[strcspn(s->username, "\r\n")] != '\0')
+		if (buf[strcspn(buf, "\r\n")] != '\0')
+			goto abort;
+
+		/* Set the username only once it is valid. */
+		if (strlcpy(s->username, buf, sizeof(s->username))
+		    >= sizeof(s->username))
 			goto abort;
 
 		smtp_enter_state(s, STATE_AUTH_PASSWORD);
@@ -2042,6 +2072,7 @@ smtp_rfc4954_auth_login(struct smtp_session *s, char *arg)
 	}
 
 abort:
+	memset(s->username, 0, sizeof(s->username));
 	smtp_reply(s, "501 %s %s: Syntax error",
 	    esc_code(ESC_STATUS_PERMFAIL, ESC_SYNTAX_ERROR),
 	    esc_description(ESC_SYNTAX_ERROR));
@@ -2246,6 +2277,20 @@ smtp_free(struct smtp_session *s, const char * reason)
 	smtp_collect();
 }
 
+/*
+ * The ORCPT addr-type is relayed as is: only allow printable ASCII.
+ */
+static int
+smtp_valid_addrtype(const char *s, const char *end)
+{
+	if (s == end)
+		return 0;
+	for (; s < end; s++)
+		if (*s < '!' || *s > '~')
+			return 0;
+	return 1;
+}
+
 static int
 smtp_mailaddr(struct mailaddr *maddr, char *line, int mailfrom, char **args,
     const char *domain)
@@ -2328,16 +2373,15 @@ smtp_tx(struct smtp_session *s)
 
 	TAILQ_INIT(&tx->rcpts);
 
-	s->tx = tx;
-	tx->session = s;
-
 	/* setup the envelope */
 	tx->evp.ss = s->ss;
 	(void)strlcpy(tx->evp.tag, s->listener->tag, sizeof(tx->evp.tag));
 	(void)strlcpy(tx->evp.smtpname, s->smtpname, sizeof(tx->evp.smtpname));
 	(void)strlcpy(tx->evp.hostname, s->rdns, sizeof tx->evp.hostname);
 	(void)strlcpy(tx->evp.helo, s->helo, sizeof(tx->evp.helo));
-	(void)strlcpy(tx->evp.username, s->username, sizeof(tx->evp.username));
+	if (s->flags & SF_AUTHENTICATED)
+		(void)strlcpy(tx->evp.username, s->username,
+		    sizeof(tx->evp.username));
 
 	if (s->flags & SF_BOUNCE)
 		tx->evp.flags |= EF_BOUNCE;
@@ -2350,6 +2394,9 @@ smtp_tx(struct smtp_session *s)
 		free(tx);
 		return 0;
 	}
+
+	s->tx = tx;
+	tx->session = s;
 
 	return 1;
 }
@@ -2413,6 +2460,14 @@ smtp_tx_mail_from(struct smtp_tx *tx, const char *line)
 				tx->evp.dsn_ret = DSN_RETFULL;
 		} else if (ADVERTISE_EXT_DSN(tx->session) && strncasecmp(opt, "ENVID=", 6) == 0) {
 			opt += 6;
+			if (!valid_xtext(opt)) {
+				smtp_reply(tx->session,
+				    "501 %s %s: ENVID syntax error",
+				    esc_code(ESC_STATUS_PERMFAIL, ESC_INVALID_COMMAND_ARGUMENTS),
+				    esc_description(ESC_INVALID_COMMAND_ARGUMENTS));
+				smtp_tx_free(tx);
+				return;
+			}
 			if (strlcpy(tx->evp.dsn_envid, opt, sizeof(tx->evp.dsn_envid))
 			    >= sizeof(tx->evp.dsn_envid)) {
 				smtp_reply(tx->session,
@@ -2513,6 +2568,7 @@ smtp_tx_rcpt_to(struct smtp_tx *tx, const char *line)
 			opt += 6;
 
 			if ((p = strchr(opt, ';')) == NULL ||
+			    !smtp_valid_addrtype(opt, p) ||
 			    !valid_xtext(p + 1) ||
 			    strlcpy(tx->evp.dsn_orcpt, opt, len) >= len) {
 				smtp_reply(tx->session,
@@ -2821,9 +2877,11 @@ smtp_message_begin(struct smtp_tx *tx)
 		    (s->flags & SF_VERIFIED) ? "YES" : "NO");
 
 		if (s->listener->flags & F_RECEIVEDAUTH) {
-			m_printf(tx, " auth=%s",
-			    s->username[0] ? "yes" : "no");
-			if (s->username[0])
+			int auth = (s->flags & SF_AUTHENTICATED) &&
+			    s->username[0] != '\0';
+
+			m_printf(tx, " auth=%s", auth ? "yes" : "no");
+			if (auth)
 				m_printf(tx, " user=%s", s->username);
 		}
 	}
@@ -2849,7 +2907,11 @@ smtp_message_end(struct smtp_tx *tx)
 
 	log_debug("debug: %p: end of message, error=%d", s, tx->error);
 
-	fclose(tx->ofile);
+	if (fclose(tx->ofile) == EOF && tx->error == TX_OK) {
+		log_warn("smtp-in: session %016"PRIx64": fclose", s->id);
+		tx->error = TX_ERROR_IO;
+	}
+
 	tx->ofile = NULL;
 
 	switch(tx->error) {

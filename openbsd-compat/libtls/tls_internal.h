@@ -1,4 +1,4 @@
-/* $OpenBSD: tls_internal.h,v 1.87 2026/06/06 16:23:30 sthen Exp $ */
+/* $OpenBSD: tls_internal.h,v 1.89 2026/12/29 05:20:36 tb Exp $ */
 /*
  * Copyright (c) 2014 Jeremie Courreges-Anglas <jca@openbsd.org>
  * Copyright (c) 2014 Joel Sing <jsing@openbsd.org>
@@ -32,9 +32,9 @@
 /* OpenSSL 3.3 added optional names to its TLS group list API. */
 #if !defined(LIBRESSL_VERSION_NUMBER) && OPENSSL_VERSION_NUMBER >= 0x30300000L
 #define TLS_OPENSSL_GROUPS_LIST	1
-#define TLS_ECDHE_CURVES		"?X25519MLKEM768:X25519:P-256:P-384"
+#define TLS_ECDHE_CURVES	"?X25519MLKEM768:P-384:X25519:P-256"
 #else
-#define TLS_ECDHE_CURVES		"X25519MLKEM768:X25519:P-256:P-384"
+#define TLS_ECDHE_CURVES	"X25519MLKEM768,P-384,X25519,P-256"
 #endif
 
 union tls_addr {
@@ -135,8 +135,10 @@ struct tls_conninfo {
 	char *issuer;
 	char *subject;
 
-	uint8_t *peer_cert;
-	size_t peer_cert_len;
+	uint8_t *peer_unverified_bundle;
+	size_t peer_unverified_bundle_len;
+	uint8_t *peer_verified_chain;
+	size_t peer_verified_chain_len;
 
 	time_t notbefore;
 	time_t notafter;
@@ -199,7 +201,8 @@ struct tls {
 	struct tls_sni_ctx *sni_ctx;
 
 	X509 *ssl_peer_cert;
-	STACK_OF(X509) *ssl_peer_chain;
+	STACK_OF(X509) *ssl_peer_unverified_bundle;
+	STACK_OF(X509) *ssl_peer_verified_chain;
 
 	struct tls_conninfo *conninfo;
 

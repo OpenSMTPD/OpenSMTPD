@@ -24,7 +24,9 @@ RUN apt update \
   libpam0g-dev \
   zlib1g-dev \
   gcc-16 \
-  g++-16
+  g++-16 \
+  libio-socket-ssl-perl \
+  libsocket6-perl
 
 # create users and directories
 RUN mkdir -p /var/lib/opensmtpd/empty \
@@ -39,7 +41,12 @@ RUN mkdir -p /var/lib/opensmtpd/empty \
    && mkdir -p /var/spool/smtpd \
    && mkdir -p /var/mail \
    && mkdir -p /etc/mail \
-   && chmod 711 /var/spool/smtpd
+   && chmod 711 /var/spool/smtpd \
+   && mkdir -p /var/empty \
+   && useradd build \
+      --home-dir /var/empty \
+      --no-create-home \
+      --shell /bin/false
 
 # Copy contentes of the repo inside the container
 # https://docs.docker.com/engine/reference/builder/#copy
@@ -56,3 +63,6 @@ RUN ./bootstrap \
   && make \
   && make install \
   && cp etc/aliases /etc/mail/aliases
+
+# run the regression tests against the installed smtpd
+RUN make regress REGRESS_STRICT=yes
